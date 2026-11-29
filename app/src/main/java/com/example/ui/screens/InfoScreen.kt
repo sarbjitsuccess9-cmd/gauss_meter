@@ -68,6 +68,12 @@ fun InfoScreen(
         ) {
             SectionCard(title = "HONEST LIMITS — FOR INDICATION ONLY") {
                 Text(
+                    text = "Green means a stronger magnetic field, red means weaker. This is field strength only, not a health reading.",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = palette.traceAccent
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
                     text = "Gauss Power is a consumer-grade magnetic field indicator built on your smartphone's internal magnetometer.",
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = LedAmber

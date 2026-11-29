@@ -18,9 +18,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -36,11 +38,18 @@ import androidx.compose.ui.unit.sp
 import com.example.domain.FieldLevel
 import com.example.domain.MagneticUnit
 import com.example.domain.MeterMode
+import com.example.ui.theme.LedAmber
 import com.example.ui.theme.LocalInstrumentPalette
 import com.example.ui.theme.TabularReadoutStyle
+import com.example.ui.theme.fieldLevelColor
+import com.example.ui.theme.fieldLevelDisplayLabel
+import kotlin.math.sin
+import kotlin.math.PI
 
 /**
- * Recessed 7-segment LED headline readout ("GAUSS POWER").
+ * Recessed 7-segment LED headline readout ("GAUSS POWER") docked directly with the hero ECG.
+ * Uses the reversed colour scale (Red = WEAK -> Bright Green = STRONG / MAX FIELD)
+ * and a subtle decorative drawBehind heartbeat glow driven by field strength.
  * Long-pressing copies the current reading to the clipboard.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -49,38 +58,50 @@ fun GaussPowerReadoutPanel(
     formattedValue: String,
     unit: MagneticUnit,
     fieldLevel: FieldLevel,
+    normalizedLevel: Float,
     meterMode: MeterMode,
     rawAbsoluteMode: Boolean,
     baselineFormatted: String,
+    pulseState: State<Float>,
+    reduceMotion: Boolean,
     onLongPressCopy: () -> Unit,
     onTapUnit: () -> Unit,
     modifier: Modifier = Modifier,
-    digitHeight: Dp = 44.dp
+    digitHeight: Dp = 38.dp
 ) {
     val palette = LocalInstrumentPalette.current
-    val activeColor = when (fieldLevel) {
-        FieldLevel.OVERLOAD, FieldLevel.DANGER, FieldLevel.HIGH -> com.example.ui.theme.LedGreen
-        FieldLevel.MEDIUM -> com.example.ui.theme.LedYellow
-        FieldLevel.LOW -> com.example.ui.theme.LedAmber
-        FieldLevel.NORMAL -> com.example.ui.theme.LedRed
-    }
-    val dimColor = activeColor.copy(alpha = 0.11f)
+    val activeColor = fieldLevelColor(fieldLevel)
+    val dimColor = activeColor.copy(alpha = 0.12f)
+    val levelLabel = fieldLevelDisplayLabel(fieldLevel)
+    val glowIntensity = (0.14f + normalizedLevel.coerceIn(0f, 1f) * 0.42f)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(palette.crtBg, palette.crtBg.copy(alpha = 0.94f))
+            .clip(RoundedCornerShape(9.dp))
+            .background(palette.crtBg)
+            .drawBehind {
+                val p = pulseState.value
+                // Decorative breathing radial halo behind the 7-segment digits (zero recomposition)
+                val breath = if (reduceMotion) 0.6f else (0.35f + 0.65f * sin(p * PI).toFloat())
+                val radius = size.maxDimension * (0.45f + (if (reduceMotion) 0.15f else p * 0.35f))
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            activeColor.copy(alpha = (glowIntensity * breath).coerceIn(0.05f, 0.42f)),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 0.45f, size.height * 0.6f),
+                        radius = radius.coerceAtLeast(1f)
+                    ),
+                    radius = radius.coerceAtLeast(1f),
+                    center = Offset(size.width * 0.45f, size.height * 0.6f)
                 )
-            )
+            }
             .border(
-                width = 1.5.dp,
-                brush = Brush.verticalGradient(
-                    listOf(palette.bezelShadow, palette.bezelHighlight)
-                ),
-                shape = RoundedCornerShape(10.dp)
+                width = 1.25.dp,
+                color = activeColor.copy(alpha = 0.42f),
+                shape = RoundedCornerShape(9.dp)
             )
             .combinedClickable(
                 onClick = onTapUnit,
@@ -88,10 +109,10 @@ fun GaussPowerReadoutPanel(
             )
             .semantics {
                 contentDescription =
-                    "Gauss Power reading $formattedValue ${unit.displayName}. Level ${fieldLevel.label}. Long press to copy."
+                    "Gauss Power reading $formattedValue ${unit.displayName}. Magnetic field strength $levelLabel. Long press to copy."
             }
             .testTag("gauss_readout_panel")
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
@@ -99,30 +120,39 @@ fun GaussPowerReadoutPanel(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "GAUSS POWER",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        letterSpacing = 1.8.sp,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = palette.textSecondary
-                )
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ReadoutPillTag(
-                        text = meterMode.label,
-                        color = if (meterMode == MeterMode.AC) palette.warningAmber else palette.traceAccent
+                    Text(
+                        text = "GAUSS POWER",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            letterSpacing = 1.5.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = palette.textSecondary
                     )
                     ReadoutPillTag(
-                        text = if (rawAbsoluteMode) "RAW ABS" else "BASE $baselineFormatted µT",
+                        text = levelLabel,
+                        color = activeColor
+                    )
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ReadoutPillTag(
+                        text = meterMode.label,
+                        color = if (meterMode == MeterMode.AC) LedAmber else activeColor
+                    )
+                    ReadoutPillTag(
+                        text = if (rawAbsoluteMode) "RAW" else "B:${baselineFormatted}µT",
                         color = palette.textSecondary
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -137,20 +167,20 @@ fun GaussPowerReadoutPanel(
                         .weight(1f)
                         .height(digitHeight)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = unit.symbol,
                         style = TabularReadoutStyle.copy(
-                            fontSize = 24.sp,
-                            lineHeight = 24.sp
+                            fontSize = 21.sp,
+                            lineHeight = 21.sp
                         ),
                         color = activeColor
                     )
                     Text(
-                        text = "HOLD TO COPY",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = palette.textSecondary.copy(alpha = 0.65f)
+                        text = "HOLD COPY",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.5.sp),
+                        color = palette.textSecondary.copy(alpha = 0.6f)
                     )
                 }
             }
@@ -166,13 +196,13 @@ private fun ReadoutPillTag(
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(4.dp))
-            .background(color.copy(alpha = 0.12f))
-            .border(0.75.dp, color.copy(alpha = 0.4f), RoundedCornerShape(4.dp))
-            .padding(horizontal = 5.dp, vertical = 2.dp)
+            .background(color.copy(alpha = 0.14f))
+            .border(0.75.dp, color.copy(alpha = 0.45f), RoundedCornerShape(4.dp))
+            .padding(horizontal = 4.dp, vertical = 1.dp)
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
             color = color
         )
     }
@@ -189,7 +219,6 @@ fun SevenSegmentText(
     dimColor: Color,
     modifier: Modifier = Modifier
 ) {
-    // Pad or display cleanly with fixed digit slots (always at least 5 character positions)
     val chars = text.take(7)
 
     Canvas(modifier = modifier) {
@@ -205,7 +234,7 @@ fun SevenSegmentText(
                 val r = thickness * 0.65f
                 val cx = cursorX + dotWidth * 0.35f
                 val cy = h - r * 1.3f
-                drawCircle(color = activeColor.copy(alpha = 0.30f), radius = r * 2.1f, center = Offset(cx, cy))
+                drawCircle(color = activeColor.copy(alpha = 0.32f), radius = r * 2.1f, center = Offset(cx, cy))
                 drawCircle(color = activeColor, radius = r, center = Offset(cx, cy))
                 cursorX += dotWidth
             } else {
@@ -255,8 +284,6 @@ private fun DrawScope.drawSevenSegmentDigit(
     val pad = t * 0.55f
     val gap = t * 0.16f
 
-    // Bit 0: A (top), 1: B (top-right), 2: C (bottom-right), 3: D (bottom),
-    // 4: E (bottom-left), 5: F (top-left), 6: G (middle)
     fun drawSeg(bit: Int, path: Path) {
         val lit = (mask and (1 shl bit)) != 0
         if (lit) {
@@ -267,7 +294,6 @@ private fun DrawScope.drawSevenSegmentDigit(
         }
     }
 
-    // Horizontal helper
     fun hSeg(left: Float, right: Float, cy: Float): Path {
         val halfT = t * 0.48f
         return Path().apply {
@@ -281,7 +307,6 @@ private fun DrawScope.drawSevenSegmentDigit(
         }
     }
 
-    // Vertical helper
     fun vSeg(cx: Float, top: Float, bottom: Float): Path {
         val halfT = t * 0.48f
         return Path().apply {
@@ -301,18 +326,11 @@ private fun DrawScope.drawSevenSegmentDigit(
     val midY = y + halfH
     val botY = y + h - pad
 
-    // A (top)
     drawSeg(0, hSeg(leftX + gap, rightX - gap, topY))
-    // B (top-right)
     drawSeg(1, vSeg(rightX, topY + gap, midY - gap))
-    // C (bottom-right)
     drawSeg(2, vSeg(rightX, midY + gap, botY - gap))
-    // D (bottom)
     drawSeg(3, hSeg(leftX + gap, rightX - gap, botY))
-    // E (bottom-left)
     drawSeg(4, vSeg(leftX, midY + gap, botY - gap))
-    // F (top-left)
     drawSeg(5, vSeg(leftX, topY + gap, midY - gap))
-    // G (middle)
     drawSeg(6, hSeg(leftX + gap, rightX - gap, midY))
 }

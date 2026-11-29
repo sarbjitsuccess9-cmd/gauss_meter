@@ -1,12 +1,22 @@
 package com.example.ui.theme
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import com.example.domain.FieldLevel
 import com.example.domain.InstrumentTheme
 
 @Immutable
@@ -79,6 +89,52 @@ val HighContrastPalette = InstrumentPalette(
 )
 
 val LocalInstrumentPalette = staticCompositionLocalOf { PhosphorDarkPalette }
+
+/**
+ * Coarse speed bucket for the decorative heartbeat-style pulse animation so
+ * rememberInfiniteTransition does not restart on every sensor tick.
+ */
+enum class PulseSpeedTier(val durationMillis: Int, val baseIntensity: Float) {
+    WEAK_SLOW(2400, 0.22f),
+    MEDIUM_STEADY(1350, 0.48f),
+    STRONG_BRISK(720, 0.82f)
+}
+
+fun pulseTierFor(level: FieldLevel, normalizedLevel: Float): PulseSpeedTier = when {
+    level == FieldLevel.OVERLOAD || level == FieldLevel.DANGER || level == FieldLevel.HIGH || normalizedLevel >= 0.65f ->
+        PulseSpeedTier.STRONG_BRISK
+    level == FieldLevel.MEDIUM || level == FieldLevel.LOW || normalizedLevel >= 0.22f ->
+        PulseSpeedTier.MEDIUM_STEADY
+    else -> PulseSpeedTier.WEAK_SLOW
+}
+
+/**
+ * Returns a GPU-friendly animated pulse State<Float> in [0f..1f] backed by
+ * rememberInfiniteTransition. Read inside drawBehind/Canvas only to avoid recomposition.
+ * When reduceMotion is true, returns a static steady glow state (0.35f).
+ */
+@Composable
+fun rememberFieldPulseState(
+    speedTier: PulseSpeedTier,
+    reduceMotion: Boolean
+): State<Float> {
+    if (reduceMotion) {
+        return remember { mutableFloatStateOf(0.35f) }
+    }
+    val transition = rememberInfiniteTransition(label = "field_pulse_${speedTier.name}")
+    return transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = speedTier.durationMillis,
+                easing = FastOutSlowInEasing
+            ),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "pulse_progress"
+    )
+}
 
 @Composable
 fun GaussPowerTheme(

@@ -21,7 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -107,11 +109,13 @@ fun GaussPowerAppRoot(viewModel: GaussMeterViewModel) {
         }
     }
 
-    // TalkBack accessibility announcements on magnetic field level changes
-    LaunchedEffect(Unit) {
-        viewModel.announcements.collect { msg ->
+    // TalkBack accessibility announcements on magnetic field level changes (using updated UI wording)
+    var lastAnnouncedLevel by remember { mutableStateOf(uiState.fieldLevel) }
+    LaunchedEffect(uiState.fieldLevel) {
+        if (uiState.fieldLevel != lastAnnouncedLevel) {
+            lastAnnouncedLevel = uiState.fieldLevel
             @Suppress("DEPRECATION")
-            view.announceForAccessibility(msg)
+            view.announceForAccessibility(com.example.ui.theme.fieldLevelTalkBackAnnouncement(uiState.fieldLevel))
         }
     }
 
@@ -143,6 +147,7 @@ fun GaussPowerAppRoot(viewModel: GaussMeterViewModel) {
                     onCycleDisplayTraceMode = viewModel::onCycleDisplayTraceMode,
                     onCycleTimeGraphSpeed = viewModel::onCycleTimeGraphSpeed,
                     onCycleSoundMode = viewModel::onCycleSoundMode,
+                    onSelectSoundMode = viewModel::updateSoundMode,
                     onVolumeChange = viewModel::updateVolume,
                     onCopyReading = { text ->
                         viewModel.triggerClickHaptic()
