@@ -91,10 +91,10 @@ fun LedBarGraph(
             for (i in 0 until segmentCount) {
                 val frac = (i + 1f) / segmentCount
                 val segColor = when {
-                    frac <= 0.55f -> LedGreen
-                    frac <= 0.75f -> LedYellow
-                    frac <= 0.88f -> LedAmber
-                    else -> LedRed
+                    frac <= 0.25f -> LedRed
+                    frac <= 0.45f -> LedAmber
+                    frac <= 0.65f -> LedYellow
+                    else -> LedGreen
                 }
                 val isLit = i < activeSegments
                 val isPeak = i == peakIndex && peakIndex >= 0
@@ -141,11 +141,11 @@ fun LevelLampStrip(
     modifier: Modifier = Modifier
 ) {
     val lamps = listOf(
-        Triple(FieldLevel.NORMAL, "NORMAL", LedGreen),
-        Triple(FieldLevel.LOW, "LOW", Color(0xFF8CE640)),
+        Triple(FieldLevel.NORMAL, "WEAK", LedRed),
+        Triple(FieldLevel.LOW, "LOW", LedAmber),
         Triple(FieldLevel.MEDIUM, "MEDIUM", LedYellow),
-        Triple(FieldLevel.HIGH, "HIGH", LedAmber),
-        Triple(FieldLevel.DANGER, "DANGER", LedRed)
+        Triple(FieldLevel.HIGH, "HIGH", Color(0xFF8CE640)),
+        Triple(FieldLevel.DANGER, "STRONG", LedGreen)
     )
     val effectiveActive = if (activeLevel == FieldLevel.OVERLOAD) FieldLevel.DANGER else activeLevel
 
