@@ -13,12 +13,12 @@ enum class FieldLevel(
     val announcement: String,
     val shortCode: String
 ) {
-    NORMAL("NORMAL", "Magnetic field level normal", "NRM"),
+    NORMAL("WEAK", "Magnetic field weak", "WK"),
     LOW("LOW", "Magnetic field level low", "LOW"),
     MEDIUM("MEDIUM", "Magnetic field level medium", "MED"),
     HIGH("HIGH", "Magnetic field level high", "HI"),
-    DANGER("DANGER", "Warning: magnetic field level danger", "DNG"),
-    OVERLOAD("OVERLOAD", "Alert: sensor overload limit reached", "OVL")
+    DANGER("STRONG", "Strong magnetic field detected", "STR"),
+    OVERLOAD("MAX", "Maximum field strength reached", "MAX")
 }
 
 enum class DisplayTraceMode(val label: String) {
