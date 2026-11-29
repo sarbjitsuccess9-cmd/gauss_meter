@@ -49,10 +49,10 @@ import androidx.compose.ui.unit.dp
 import com.example.data.SavedReadingEntity
 import com.example.domain.MagneticMath
 import com.example.domain.MagneticUnit
+import com.example.ui.theme.LedAmber
+import com.example.ui.theme.LedRed
 import com.example.ui.theme.LocalInstrumentPalette
 import com.example.ui.theme.TabularReadoutStyle
-import com.example.ui.theme.levelNameToColor
-import com.example.ui.theme.levelNameToDisplayLabel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -207,15 +207,19 @@ private fun ReadingHistoryCard(
         SimpleDateFormat("yyyy-MM-dd  HH:mm:ss", Locale.US).format(Date(item.timestampMillis))
     }
     val mainStr = MagneticMath.formatReading(item.signalUt, unit)
-    val levelColor = levelNameToColor(item.levelName)
-    val levelDisplay = levelNameToDisplayLabel(item.levelName)
+    val levelColor = when (item.levelName) {
+        "NORMAL" -> LedRed
+        "LOW" -> LedAmber
+        "MEDIUM" -> com.example.ui.theme.LedYellow
+        else -> palette.traceAccent
+    }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
             .background(palette.panelSurface)
-            .border(1.dp, levelColor.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+            .border(1.dp, palette.bezelHighlight.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
             .padding(12.dp)
     ) {
         Row(
@@ -233,9 +237,9 @@ private fun ReadingHistoryCard(
                     color = levelColor
                 )
                 Text(
-                    text = "$dateStr  ·  ${item.modeName}  ·  $levelDisplay",
+                    text = "$dateStr  ·  ${item.modeName}  ·  ${item.levelName}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = levelColor.copy(alpha = 0.9f)
+                    color = palette.textSecondary
                 )
             }
             IconButton(

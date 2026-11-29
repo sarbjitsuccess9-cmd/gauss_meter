@@ -43,7 +43,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.SensitivityMultiplier
-import com.example.ui.theme.LedGreen
 import com.example.ui.theme.LocalInstrumentPalette
 import com.example.ui.theme.ScrewMetal
 import com.example.ui.theme.ScrewSlot
@@ -51,10 +50,10 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Realistic recessed slotted hardware screw for bezel polish. */
+/** Realistic recessed slotted hardware screw for skeuomorphic bezel polish. */
 @Composable
 fun CornerScrew(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(8.dp)) {
+    Canvas(modifier = modifier.size(10.dp)) {
         val r = size.minDimension / 2f
         drawCircle(
             brush = Brush.linearGradient(
@@ -66,14 +65,15 @@ fun CornerScrew(modifier: Modifier = Modifier) {
             color = ScrewSlot,
             start = Offset(center.x - r * 0.6f, center.y - r * 0.45f),
             end = Offset(center.x + r * 0.6f, center.y + r * 0.45f),
-            strokeWidth = 1.4f,
+            strokeWidth = 1.6f,
             cap = StrokeCap.Round
         )
     }
 }
 
 /**
- * Compact (~25% smaller) tactile backlit hardware pushbutton with >= 40dp touch target.
+ * Tactile backlit hardware pushbutton with beveled metallic casing, top indicator strip,
+ * >= 48dp touch target, and semantic label.
  */
 @Composable
 fun TactileHardwareButton(
@@ -83,14 +83,14 @@ fun TactileHardwareButton(
     testTag: String,
     modifier: Modifier = Modifier,
     isActive: Boolean = false,
-    accentColor: Color = LedGreen,
+    accentColor: Color = LocalInstrumentPalette.current.traceAccent,
     subLabel: String? = null
 ) {
     val palette = LocalInstrumentPalette.current
     val borderColor = if (isActive) accentColor else palette.bezelHighlight
     val bgBrush = if (isActive) {
         Brush.verticalGradient(
-            listOf(accentColor.copy(alpha = 0.20f), palette.panelSurface)
+            listOf(accentColor.copy(alpha = 0.22f), palette.panelSurface)
         )
     } else {
         Brush.verticalGradient(
@@ -100,55 +100,52 @@ fun TactileHardwareButton(
 
     Column(
         modifier = modifier
-            .defaultMinSize(minWidth = 40.dp, minHeight = 42.dp)
-            .clip(RoundedCornerShape(7.dp))
+            .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
+            .clip(RoundedCornerShape(8.dp))
             .background(bgBrush)
             .border(
-                width = if (isActive) 1.25.dp else 0.9.dp,
-                color = borderColor.copy(alpha = if (isActive) 0.95f else 0.65f),
-                shape = RoundedCornerShape(7.dp)
+                width = if (isActive) 1.5.dp else 1.dp,
+                color = borderColor.copy(alpha = if (isActive) 0.95f else 0.7f),
+                shape = RoundedCornerShape(8.dp)
             )
             .clickable(role = Role.Button, onClick = onClick)
             .testTag(testTag)
             .semantics {
                 contentDescription = if (subLabel != null) "$label $subLabel" else label
             }
-            .padding(horizontal = 3.dp, vertical = 4.dp),
+            .padding(horizontal = 4.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        // Backlit LED strip along top edge of button
         Box(
             modifier = Modifier
-                .width(14.dp)
-                .height(2.dp)
+                .width(18.dp)
+                .height(2.5.dp)
                 .clip(RoundedCornerShape(2.dp))
                 .background(if (isActive) accentColor else palette.bezelShadow)
         )
-        Spacer(modifier = Modifier.height(3.dp))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (isActive) accentColor else palette.textPrimary,
-                modifier = Modifier.size(14.dp)
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 8.5.sp
-                ),
-                color = if (isActive) accentColor else palette.textPrimary,
-                maxLines = 1
-            )
-        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (isActive) accentColor else palette.textPrimary,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 9.sp
+            ),
+            color = if (isActive) accentColor else palette.textPrimary,
+            maxLines = 1
+        )
         if (subLabel != null) {
             Text(
                 text = subLabel,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.5.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
                 color = palette.textSecondary,
                 maxLines = 1
             )
@@ -157,59 +154,7 @@ fun TactileHardwareButton(
 }
 
 /**
- * Compact 40dp secondary icon button for the single collapsed utility row.
- */
-@Composable
-fun CompactIconHardwareButton(
-    label: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    testTag: String,
-    modifier: Modifier = Modifier,
-    isActive: Boolean = false,
-    accentColor: Color = LedGreen,
-    badgeText: String? = null
-) {
-    val palette = LocalInstrumentPalette.current
-    Column(
-        modifier = modifier
-            .defaultMinSize(minWidth = 40.dp, minHeight = 40.dp)
-            .clip(RoundedCornerShape(7.dp))
-            .background(if (isActive) accentColor.copy(alpha = 0.16f) else palette.panelSurface)
-            .border(
-                width = if (isActive) 1.dp else 0.75.dp,
-                color = if (isActive) accentColor else palette.bezelHighlight.copy(alpha = 0.55f),
-                shape = RoundedCornerShape(7.dp)
-            )
-            .clickable(role = Role.Button, onClick = onClick)
-            .testTag(testTag)
-            .semantics {
-                contentDescription = if (badgeText != null) "$label $badgeText" else label
-            }
-            .padding(horizontal = 3.dp, vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = if (isActive) accentColor else palette.textSecondary,
-            modifier = Modifier.size(15.dp)
-        )
-        Text(
-            text = badgeText ?: label,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 7.5.sp,
-                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium
-            ),
-            color = if (isActive) accentColor else palette.textPrimary,
-            maxLines = 1
-        )
-    }
-}
-
-/**
- * Compact (~25% smaller) brushed-metal rotary sensitivity selector knob (x1, x2, x5, x10, x50).
+ * Tactile brushed-metal rotary sensitivity selector knob (x1, x2, x5, x10, x50).
  * Tap to cycle or drag horizontally to turn detents.
  */
 @Composable
@@ -224,23 +169,22 @@ fun RotarySensitivityKnob(
     val selectedIndex = entries.indexOf(sensitivity).coerceAtLeast(0)
     var dragAccum by remember { mutableFloatStateOf(0f) }
 
-    Row(
+    Column(
         modifier = modifier
-            .defaultMinSize(minHeight = 44.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(palette.panelSurface)
-            .border(1.dp, palette.bezelHighlight.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+            .border(1.dp, palette.bezelHighlight.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
             .clickable(onClick = onCycle)
             .pointerInput(selectedIndex) {
                 detectHorizontalDragGestures(
                     onDragEnd = { dragAccum = 0f },
                     onHorizontalDrag = { _, dragAmount ->
                         dragAccum += dragAmount
-                        if (dragAccum > 24f) {
+                        if (dragAccum > 28f) {
                             dragAccum = 0f
                             val nextIdx = (selectedIndex + 1).coerceAtMost(entries.lastIndex)
                             if (nextIdx != selectedIndex) onSelect(entries[nextIdx])
-                        } else if (dragAccum < -24f) {
+                        } else if (dragAccum < -28f) {
                             dragAccum = 0f
                             val prevIdx = (selectedIndex - 1).coerceAtLeast(0)
                             if (prevIdx != selectedIndex) onSelect(entries[prevIdx])
@@ -248,20 +192,26 @@ fun RotarySensitivityKnob(
                     }
                 )
             }
-            .padding(horizontal = 6.dp, vertical = 4.dp)
+            .padding(horizontal = 8.dp, vertical = 6.dp)
             .testTag("rotary_sensitivity_knob")
             .semantics {
                 contentDescription = "Sensitivity rotary knob set to ${sensitivity.label}. Tap or drag to adjust."
             },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Canvas(modifier = Modifier.size(36.dp)) {
+        Text(
+            text = "GAIN",
+            style = MaterialTheme.typography.labelSmall,
+            color = palette.textSecondary
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Canvas(modifier = Modifier.size(54.dp)) {
             val r = size.minDimension / 2f
-            val knobR = r * 0.66f
+            val knobR = r * 0.68f
             val startAngleDeg = -215f
             val sweepDeg = 250f
 
+            // Detent LED dots around bezel
             entries.forEachIndexed { idx, _ ->
                 val frac = idx.toFloat() / (entries.size - 1).toFloat()
                 val deg = startAngleDeg + frac * sweepDeg
@@ -269,12 +219,13 @@ fun RotarySensitivityKnob(
                 val dotX = center.x + (cos(rad) * r * 0.88f).toFloat()
                 val dotY = center.y + (sin(rad) * r * 0.88f).toFloat()
                 drawCircle(
-                    color = if (idx <= selectedIndex) LedGreen else palette.bezelHighlight,
-                    radius = if (idx == selectedIndex) 2.6f else 1.7f,
+                    color = if (idx <= selectedIndex) palette.traceAccent else palette.bezelHighlight,
+                    radius = if (idx == selectedIndex) 3.4f else 2.2f,
                     center = Offset(dotX, dotY)
                 )
             }
 
+            // Metallic knurled knob body
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(Color(0xFF3A4441), Color(0xFF1A201E), Color(0xFF0C100F)),
@@ -286,42 +237,36 @@ fun RotarySensitivityKnob(
             drawCircle(
                 color = palette.bezelHighlight,
                 radius = knobR,
-                style = Stroke(width = 1.3f)
+                style = Stroke(width = 1.6f)
             )
 
+            // Active pointer groove on knob cap
             val pointerDeg = startAngleDeg + (selectedIndex.toFloat() / (entries.size - 1)) * sweepDeg
             val pRad = pointerDeg * PI / 180.0
             drawLine(
-                color = LedGreen,
+                color = palette.traceAccent,
                 start = Offset(
-                    center.x + (cos(pRad) * knobR * 0.22f).toFloat(),
-                    center.y + (sin(pRad) * knobR * 0.22f).toFloat()
+                    center.x + (cos(pRad) * knobR * 0.25f).toFloat(),
+                    center.y + (sin(pRad) * knobR * 0.25f).toFloat()
                 ),
                 end = Offset(
                     center.x + (cos(pRad) * knobR * 0.84f).toFloat(),
                     center.y + (sin(pRad) * knobR * 0.84f).toFloat()
                 ),
-                strokeWidth = 2.6f,
+                strokeWidth = 3.2f,
                 cap = StrokeCap.Round
             )
         }
-        Column {
-            Text(
-                text = "GAIN",
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.5.sp),
-                color = palette.textSecondary
-            )
-            Text(
-                text = sensitivity.label.uppercase(),
-                style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
-                color = LedGreen
-            )
-        }
+        Text(
+            text = sensitivity.label.uppercase(),
+            style = MaterialTheme.typography.labelMedium,
+            color = palette.traceAccent
+        )
     }
 }
 
 /**
- * Compact Min / Avg / Max tabular stats bar since last CLEAR.
+ * Min / Max / Average tabular stats bar since last CLEAR.
  */
 @Composable
 fun MinMaxAvgStrip(
@@ -335,37 +280,31 @@ fun MinMaxAvgStrip(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(7.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(palette.panelSurface)
-            .border(1.dp, palette.bezelHighlight.copy(alpha = 0.45f), RoundedCornerShape(7.dp))
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .border(1.dp, palette.bezelHighlight.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+            .padding(horizontal = 10.dp, vertical = 6.dp)
             .testTag("stats_strip"),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        StatCell("MIN", "$minText $unitSymbol", palette.textSecondary)
-        StatCell("AVG", "$avgText $unitSymbol", palette.textPrimary)
-        StatCell("MAX", "$maxText $unitSymbol", LedGreen)
+        StatCell("MIN", "$minText $unitSymbol", palette.dangerRed)
+        StatCell("AVG", "$avgText $unitSymbol", palette.warningAmber)
+        StatCell("MAX", "$maxText $unitSymbol", palette.traceAccent)
     }
 }
 
 @Composable
 private fun StatCell(label: String, value: String, valueColor: Color) {
     val palette = LocalInstrumentPalette.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.5.sp),
+            style = MaterialTheme.typography.labelSmall,
             color = palette.textSecondary
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 9.5.sp
-            ),
+            style = MaterialTheme.typography.labelMedium,
             color = valueColor
         )
     }
