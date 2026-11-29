@@ -1,0 +1,6 @@
+{
+  "name": "Gauss Power",
+  "description": "100% offline magnetic field tester with a real-time 60 fps ECG-style waveform monitor, LED bar graph, live audio synthesizer, calibration tools, and local Room logging.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
