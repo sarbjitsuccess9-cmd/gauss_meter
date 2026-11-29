@@ -208,9 +208,10 @@ private fun ReadingHistoryCard(
     }
     val mainStr = MagneticMath.formatReading(item.signalUt, unit)
     val levelColor = when (item.levelName) {
-        "OVERLOAD", "DANGER" -> LedRed
-        "HIGH" -> LedAmber
-        else -> palette.traceAccent
+        "OVERLOAD", "DANGER", "HIGH" -> com.example.ui.theme.LedGreen
+        "MEDIUM" -> com.example.ui.theme.LedYellow
+        "LOW" -> com.example.ui.theme.LedAmber
+        else -> LedRed
     }
 
     Column(

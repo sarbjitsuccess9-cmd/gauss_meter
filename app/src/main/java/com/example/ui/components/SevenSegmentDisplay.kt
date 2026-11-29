@@ -59,9 +59,10 @@ fun GaussPowerReadoutPanel(
 ) {
     val palette = LocalInstrumentPalette.current
     val activeColor = when (fieldLevel) {
-        FieldLevel.OVERLOAD, FieldLevel.DANGER -> palette.dangerRed
-        FieldLevel.HIGH -> palette.warningAmber
-        else -> palette.traceAccent
+        FieldLevel.OVERLOAD, FieldLevel.DANGER, FieldLevel.HIGH -> com.example.ui.theme.LedGreen
+        FieldLevel.MEDIUM -> com.example.ui.theme.LedYellow
+        FieldLevel.LOW -> com.example.ui.theme.LedAmber
+        FieldLevel.NORMAL -> com.example.ui.theme.LedRed
     }
     val dimColor = activeColor.copy(alpha = 0.11f)
 

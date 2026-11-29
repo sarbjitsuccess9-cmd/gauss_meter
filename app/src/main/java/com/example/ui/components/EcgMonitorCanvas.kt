@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
@@ -56,6 +57,7 @@ import com.example.domain.TimePoint
 import com.example.domain.XyzSample
 import com.example.ui.theme.LedAmber
 import com.example.ui.theme.LedRed
+import com.example.ui.theme.LedGreen
 import com.example.ui.theme.LocalInstrumentPalette
 import com.example.ui.theme.ScopeAxisX
 import com.example.ui.theme.ScopeAxisY
@@ -94,7 +96,12 @@ fun EcgMonitorPanel(
 ) {
     val palette = LocalInstrumentPalette.current
     val isOverload = ecgFrame.isOverload
-    val activeTraceColor = if (isOverload) LedRed else palette.traceAccent
+    val activeTraceColor = when {
+        isOverload -> LedGreen
+        ecgFrame.amplitude < 0.12f -> LedRed      // weak / flat: looks bad
+        ecgFrame.amplitude < 0.35f -> LedAmber
+        else -> LedGreen                          // strong: looks good
+    }
 
     Box(
         modifier = modifier
@@ -119,7 +126,7 @@ fun EcgMonitorPanel(
                     meterMode == MeterMode.AC ->
                         "AC Spectrum monitor. Dominant frequency ${acAnalysis.dominantFreqHz.toInt()} Hz. For indication only."
                     displayMode == DisplayTraceMode.ECG ->
-                        "ECG magnetic monitor. Rate ${ecgFrame.bpm.toInt()} beats per minute. ${if (isOverload) "Overload warning" else ""}"
+                        "ECG magnetic monitor. Rate ${ecgFrame.bpm.toInt()} beats per minute. ${if (isOverload) "Maximum field" else ""}"
                     displayMode == DisplayTraceMode.XYZ_SCOPE ->
                         "Three axis magnetic scope display"
                     else ->
@@ -142,7 +149,7 @@ fun EcgMonitorPanel(
                 .background(
                     if (isOverload) {
                         Brush.radialGradient(
-                            colors = listOf(Color(0xFF2B0707), Color(0xFF120303))
+                            colors = listOf(Color(0xFF07260F), Color(0xFF031208))
                         )
                     } else {
                         Brush.radialGradient(
@@ -152,7 +159,7 @@ fun EcgMonitorPanel(
                 )
                 .border(
                     width = 1.5.dp,
-                    color = if (isOverload) LedRed.copy(alpha = 0.7f) else palette.bezelShadow,
+                    color = if (isOverload) LedGreen.copy(alpha = 0.7f) else palette.bezelShadow,
                     shape = RoundedCornerShape(10.dp)
                 )
         ) {
@@ -163,8 +170,8 @@ fun EcgMonitorPanel(
                     .padding(top = 28.dp, bottom = 22.dp, start = 6.dp, end = 6.dp)
             ) {
                 drawOscilloscopeGrid(
-                    majorColor = if (isOverload) Color(0xFF421212) else palette.crtGridMajor,
-                    minorColor = if (isOverload) Color(0xFF260909) else palette.crtGridMinor
+                    majorColor = if (isOverload) Color(0xFF124221) else palette.crtGridMajor,
+                    minorColor = if (isOverload) Color(0xFF09261A) else palette.crtGridMinor
                 )
 
                 when {
@@ -278,22 +285,22 @@ fun EcgMonitorPanel(
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(LedRed.copy(alpha = badgeAlpha))
+                                .background(LedGreen.copy(alpha = badgeAlpha))
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                                 .testTag("overload_badge"),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Warning,
-                                contentDescription = "Sensor overload",
-                                tint = Color.White,
+                                imageVector = Icons.Filled.CheckCircle,
+                                contentDescription = "Maximum field",
+                                tint = Color.Black,
                                 modifier = Modifier.size(12.dp)
                             )
                             Text(
-                                text = "OVERLOAD",
+                                text = "MAX FIELD",
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White
+                                color = Color.Black
                             )
                         }
                     }
@@ -611,9 +618,9 @@ private fun DrawScope.drawAcSpectrumBars(
         val x = idx * (barW + gap)
         val y = h - barH
         val barColor = when {
-            clamped > 0.8f -> LedRed
-            clamped > 0.55f -> LedAmber
-            else -> accent
+            clamped > 0.55f -> LedGreen
+            clamped > 0.25f -> LedAmber
+            else -> LedRed
         }
         drawRoundRect(
             color = barColor.copy(alpha = 0.88f),
