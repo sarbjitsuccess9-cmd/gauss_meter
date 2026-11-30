@@ -147,7 +147,6 @@ fun GaussPowerAppRoot(viewModel: GaussMeterViewModel) {
                     onCycleDisplayTraceMode = viewModel::onCycleDisplayTraceMode,
                     onCycleTimeGraphSpeed = viewModel::onCycleTimeGraphSpeed,
                     onCycleSoundMode = viewModel::onCycleSoundMode,
-                    onSelectSoundMode = viewModel::updateSoundMode,
                     onVolumeChange = viewModel::updateVolume,
                     onCopyReading = { text ->
                         viewModel.triggerClickHaptic()

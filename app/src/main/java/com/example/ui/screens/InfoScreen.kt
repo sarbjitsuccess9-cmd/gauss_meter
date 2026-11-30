@@ -82,6 +82,7 @@ fun InfoScreen(
                 LimitBullet("Consumer Accuracy: Smartphone magnetometers are typically accurate only within a few microtesla (µT) and usually saturate around ±2000 µT (±20 Gauss). Readings are FOR INDICATION ONLY.")
                 LimitBullet("Strong Magnet Warning: Placing strong neodymium or industrial magnets directly against the phone can saturate or temporarily disturb the sensor and compass calibration. Keep strong magnets at a safe distance.")
                 LimitBullet("What This App Cannot Do: Gauss Power CANNOT detect hidden electrical wires, hidden cameras, listening bugs, ghosts, paranormal activity, or any safety hazard.")
+                LimitBullet("What The Colours Mean: Green and STRONG mean a stronger magnetic field near the phone, red and WEAK mean little or none. This is only field strength. It is not a health measurement, and the ECG shape is a visual effect, not a heart or blood-flow reading.")
                 LimitBullet("Never for Safety-Critical Work: Do not use this app for electrical safety verification, medical implant clearance (e.g. pacemakers), industrial compliance, or navigation.")
                 LimitBullet("AC Mode Note: Per-axis AC RMS and FFT frequency estimates depend on your phone's maximum sensor sample rate (often 50–100 Hz) and are strictly FOR INDICATION ONLY.")
             }
